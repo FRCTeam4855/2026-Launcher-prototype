@@ -4,6 +4,7 @@
 
 package frc.robot;
 
+import static edu.wpi.first.units.Units.RPM;
 import frc.robot.Constants.OperatorConstants;
 import frc.robot.subsystems.BangBangSubsystem;
 //import frc.robot.commands.ExampleCommand;
@@ -29,15 +30,18 @@ public class RobotContainer {
   public final BangBangSubsystem m_BBSubsystem = BangBangSubsystem.getInstance();
 
   // Replace with CommandPS4Controller or CommandJoystick if needed
-  Joystick m_joystick1 = new Joystick(OperatorConstants.kDriverControllerPort1);
+  //Joystick m_joystick1 = new Joystick(OperatorConstants.kDriverControllerPort1);
+  private final CommandXboxController m_driverController = new CommandXboxController(OperatorConstants.kDriverControllerPort1);
 
   /** The container for the robot. Contains subsystems, OI devices, and commands. */
   public RobotContainer() {
     // Configure the trigger bindings
     configureBindings();
 
-    m_BBSubsystem.setDefaultCommand(
-      new RunCommand(() -> m_BBSubsystem.BangBangControl(m_launcherSubsystem.launcherFlex, m_launcherSubsystem.launcherEncoder), m_BBSubsystem));
+    /*m_BBSubsystem.setDefaultCommand(
+      new RunCommand(() -> m_BBSubsystem.BangBangControl(m_launcherSubsystem.launcherFlex, m_launcherSubsystem.launcherEncoder), m_BBSubsystem));*/
+
+      m_launcherSubsystem.setDefaultCommand(m_launcherSubsystem.set(0));
 
   }
 
@@ -52,9 +56,13 @@ public class RobotContainer {
    */
   private void configureBindings() {
     //Joystick trigger starts/stops the motors
-    new JoystickButton(m_joystick1, 1).debounce(0.1)
-      .onTrue(new InstantCommand(() -> m_launcherSubsystem.runMotorsCmd(), m_launcherSubsystem));
+    //new JoystickButton(m_joystick1, 1).debounce(0.1)
+      //.onTrue(new InstantCommand(() -> m_launcherSubsystem.runMotorsCmd(), m_launcherSubsystem));
       /*new JoystickButton(m_joystick1, 2).debounce(0.1)
       .onTrue(new RunCommand(() -> m_launcherSubsystem.BangBangControl(m_launcherSubsystem.launcherFlex, m_launcherSubsystem.launcherEncoder, 2700, false), m_launcherSubsystem));*/
+      m_driverController.a().whileTrue(m_launcherSubsystem.setVelocity(RPM.of(600)));
+      m_driverController.b().whileTrue(m_launcherSubsystem.setVelocity(RPM.of(300)));
+      m_driverController.x().whileTrue(m_launcherSubsystem.set(0.3));
+      m_driverController.y().whileTrue(m_launcherSubsystem.set(-0.3));
   }
 }
