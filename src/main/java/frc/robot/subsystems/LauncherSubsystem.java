@@ -51,43 +51,49 @@ public class LauncherSubsystem extends SubsystemBase {
   
   private static LauncherSubsystem mInstance;
   public static LauncherSubsystem getInstance() {
-      if (mInstance == null) {
-        mInstance = new LauncherSubsystem();
-      }
-      return mInstance;
+    if (mInstance == null) {
+      mInstance = new LauncherSubsystem();
     }
+    return mInstance;
+  }
 
-  private SmartMotorControllerConfig smcConfig = new SmartMotorControllerConfig(this)
-    .withControlMode(ControlMode.CLOSED_LOOP)
-    // Feedback Constants (PID Constants)
-    .withClosedLoopController(0.00016541, 0, 0, RPM.of(5000), RotationsPerSecondPerSecond.of(2500))
-    //.withSimClosedLoopController(0.00016541, 0, 0, DegreesPerSecond.of(90), DegreesPerSecondPerSecond.of(45))
-    .withSimClosedLoopController(0.00016541, 0, 0)
-    // Feedforward Constants
-    .withFeedforward(new SimpleMotorFeedforward(0, 0, 0))
-    .withSimFeedforward(new SimpleMotorFeedforward(0.27937, 0.089836, 0.014557))
-    // Telemetry name and verbosity level
-    .withTelemetry("ShooterMotor", TelemetryVerbosity.HIGH)
-    // Gearing from the motor rotor to final shaft.
-    // In this example GearBox.fromReductionStages(3,4) is the same as GearBox. fromStages("3:1","4:1") which corresponds to the gearbox attached to your motor.
-    // You could also use .withGearing(12) which does the same thing.
-    .withGearing(new MechanismGearing(GearBox.fromReductionStages(3, 4)))
-    // Motor properties to prevent over currenting.
-    .withMotorInverted(false)
-    .withIdleMode(MotorMode.COAST)
-    .withStatorCurrentLimit(Amps.of(40))
-    //.withClosedLoopRampRate(Seconds.of(0.25))
-    //.withOpenLoopRampRate(Seconds.of(0.25))
-    ;
+  public final SparkFlex launcherFlex = new SparkFlex(LauncherConstants.LauncherCanID, MotorType.kBrushless); //Spark for the Flywheel of the launcher
 
   // Vendor motor controller objects.
-  public SparkMax launcherFlex = new SparkMax(LauncherConstants.LauncherCanID, MotorType.kBrushless); //Spark for the Flywheel of the launche
   private final SparkMax indexerSpark  = new SparkMax(LauncherConstants.IndexerCanID, MotorType.kBrushless); //Spark for the indexer of the launcher
   private final SparkMax elevatorSpark = new SparkMax(LauncherConstants.ElevatorCanID, MotorType.kBrushless); //Spark for the elevator of the launcher
   private final SparkMax intakeSpark = new SparkMax(LauncherConstants.IntakeCanID, MotorType.kBrushless); //Spark for the intake of the robot
+  
+  /*private SmartMotorControllerConfig motorConfig = new SmartMotorControllerConfig(this)
+    // Feedback Constants (PID Constants)
+    .withClosedLoopController(0.00016541, 0, 0, RPM.of(5000), RotationsPerSecondPerSecond.of(2500))
+    // Gearing from the motor rotor to final shaft.
+    // In this example GearBox.fromReductionStages(3,4) is the same as GearBox. fromStages("3:1","4:1") which corresponds to the gearbox attached to your motor.
+    // You could also use .withGearing(12) which does the same thing.
+    // Motor properties to prevent over currenting.
+    .withGearing(new MechanismGearing(GearBox.fromReductionStages(3, 4)))
+    .withIdleMode(MotorMode.COAST)
+    // Telemetry name and verbosity level
+    .withTelemetry("ShooterMotor", TelemetryVerbosity.HIGH)
+    .withStatorCurrentLimit(Amps.of(40))   
+    .withMotorInverted(false) 
+    //.withSimClosedLoopController(0.00016541, 0, 0, DegreesPerSecond.of(90), DegreesPerSecondPerSecond.of(45))
+    .withClosedLoopRampRate(Seconds.of(0.25))
+    .withOpenLoopRampRate(Seconds.of(0.25))
+    .withFeedforward(new SimpleMotorFeedforward(0.27937, 0.089836, 0.014557))
+    .withSimFeedforward(new SimpleMotorFeedforward(0.27937, 0.089836, 0.014557))
+    .withControlMode(ControlMode.CLOSED_LOOP)
 
+    //.withSimClosedLoopController(0.00016541, 0, 0)
+    // Feedforward Constants
+    //.withFeedforward(new SimpleMotorFeedforward(0, 0, 0))
+    //.withClosedLoopRampRate(Seconds.of(0.25))
+    //.withOpenLoopRampRate(Seconds.of(0.25))
+    ;*/
+
+    
   // Create our SmartMotorController from our Spark and config with the NEO.
-  private SmartMotorController sparkSmartMotorController = new SparkWrapper(launcherFlex, DCMotor.getNeoVortex(1), smcConfig);
+  private SmartMotorController sparkSmartMotorController = new SparkWrapper(launcherFlex, DCMotor.getNeoVortex(1), Configs.LauncherSubsystemConfig.launcherYamsConfig);
 
   private final FlyWheelConfig shooterConfig = new FlyWheelConfig(sparkSmartMotorController)
     // Diameter of the flywheel.
@@ -95,9 +101,10 @@ public class LauncherSubsystem extends SubsystemBase {
     // Mass of the flywheel.
     .withMass(Pounds.of(1))
     // Maximum speed of the shooter.
-    .withUpperSoftLimit(RPM.of(1000))
+    //.withUpperSoftLimit(RPM.of(1000))
     // Telemetry name and verbosity for the arm.
-    .withTelemetry("ShooterMech", TelemetryVerbosity.HIGH);
+    .withTelemetry("ShooterMech", TelemetryVerbosity.HIGH)
+    .withSoftLimit(RPM.of(-500), RPM.of(500));
 
   // Shooter Mechanism
   private FlyWheel shooter = new FlyWheel(shooterConfig);
@@ -174,10 +181,10 @@ public class LauncherSubsystem extends SubsystemBase {
     //elevatorPIDController = elevatorSpark.getClosedLoopController(); //Get the elevator PID controller
     //intakePIDController = elevatorSpark.getClosedLoopController(); //Get the intake PID controller
 
-    launcherFlex.configure(Configs.LauncherSubsystem.launcherConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the Flywheel Spark
-    indexerSpark.configure(Configs.LauncherSubsystem.indexerConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the indexer Spark
-    elevatorSpark.configure(Configs.LauncherSubsystem.elevatorConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the elevator Spark
-    intakeSpark.configure(Configs.LauncherSubsystem.intakeConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the intake Spark
+    //launcherFlex.configure(Configs.LauncherSubsystem.launcherConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the Flywheel Spark
+    indexerSpark.configure(Configs.LauncherSubsystemConfig.indexerConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the indexer Spark
+    elevatorSpark.configure(Configs.LauncherSubsystemConfig.elevatorConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the elevator Spark
+    intakeSpark.configure(Configs.LauncherSubsystemConfig.intakeConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the intake Spark
     
     //Initialize all of the SmartDashboard values to be used for I/O
     SmartDashboard.putNumber("LauncherPowerLevel", SmartDashboard.getNumber("LauncherPowerLevel", 0.0));
@@ -211,11 +218,11 @@ public class LauncherSubsystem extends SubsystemBase {
     runMotors = !runMotors; //toggle the motor flag
     if(runMotors) { //Starting the motors chosen on the SmartDashboard
       if(SmartDashboard.getBoolean("Launch with PID", false)) { //Use PID for the Flywheel?
-        Configs.LauncherSubsystem.launcherConfig.closedLoop
+        Configs.LauncherSubsystemConfig.launcherConfig.closedLoop
           .p(SmartDashboard.getNumber("Launch P", 0.0)) //Get the PID values from the SmartDashboard
           .i(SmartDashboard.getNumber("Launch I", 0.0))
           .d(SmartDashboard.getNumber("Launch D", 0.0));
-        launcherFlex.configure(Configs.LauncherSubsystem.launcherConfig,ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters); //Push the PID values to the Spark
+        launcherFlex.configure(Configs.LauncherSubsystemConfig.launcherConfig,ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters); //Push the PID values to the Spark
         //launcherPIDController.setSetpoint(SmartDashboard.getNumber("Launch Target Speed", 0.0), ControlType.kVelocity); //Set the setpoint for the PID controller
       } else { //Use BangBang for the Flywheel?
         if(SmartDashboard.getBoolean("Launch with BB", false)) {
@@ -229,31 +236,31 @@ public class LauncherSubsystem extends SubsystemBase {
       if(!SmartDashboard.getBoolean("Index with PID", false)) //Run the indexer with set voltage?  
         indexerSpark.set(SmartDashboard.getNumber("IndexerPowerLevel", 0));
       else { //Run indexer with PID
-        Configs.LauncherSubsystem.indexerConfig.closedLoop
+        Configs.LauncherSubsystemConfig.indexerConfig.closedLoop
           .p(SmartDashboard.getNumber("Indexer P", 0.0)) //Get the PID values from the SmartDashboard
           .i(SmartDashboard.getNumber("Indexer I", 0.0))
           .d(SmartDashboard.getNumber("Indexer D", 0.0));
-        indexerSpark.configure(Configs.LauncherSubsystem.indexerConfig,ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters); //Push the PID values to the Spark
+        indexerSpark.configure(Configs.LauncherSubsystemConfig.indexerConfig,ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters); //Push the PID values to the Spark
         //indexerPIDController.setSetpoint(SmartDashboard.getNumber("Indexer Target Speed", 0.0), ControlType.kVelocity); //Set the setpoint for the PID controller
       }
       if(!SmartDashboard.getBoolean("Elevate with PID", false))
         elevatorSpark.set(SmartDashboard.getNumber("ElevatorPowerLevel", 0));
       else {
-        Configs.LauncherSubsystem.elevatorConfig.closedLoop
+        Configs.LauncherSubsystemConfig.elevatorConfig.closedLoop
           .p(SmartDashboard.getNumber("Elevate P", 0.0)) //Get the PID values from the SmartDashboard
           .i(SmartDashboard.getNumber("Elevate I", 0.0))
           .d(SmartDashboard.getNumber("Elevate D", 0.0));
-        elevatorSpark.configure(Configs.LauncherSubsystem.elevatorConfig,ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters); //Push the PID values to the Spark
+        elevatorSpark.configure(Configs.LauncherSubsystemConfig.elevatorConfig,ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters); //Push the PID values to the Spark
         //elevatorPIDController.setSetpoint(SmartDashboard.getNumber("Elevate Target Speed", 0.0), ControlType.kVelocity); //Set the setpoint for the PID controller
       }
       if(!SmartDashboard.getBoolean("Intake with PID", false))
         intakeSpark.set(SmartDashboard.getNumber("IntakePowerLevel", 0));
       else {
-        Configs.LauncherSubsystem.intakeConfig.closedLoop
+        Configs.LauncherSubsystemConfig.intakeConfig.closedLoop
           .p(SmartDashboard.getNumber("Intake P", 0.0)) //Get the PID values from the SmartDashboard
           .i(SmartDashboard.getNumber("Intake I", 0.0))
           .d(SmartDashboard.getNumber("Intake D", 0.0));
-        intakeSpark.configure(Configs.LauncherSubsystem.intakeConfig,ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters); //Push the PID values to the Spark
+        intakeSpark.configure(Configs.LauncherSubsystemConfig.intakeConfig,ResetMode.kNoResetSafeParameters, PersistMode.kNoPersistParameters); //Push the PID values to the Spark
         //intakePIDController.setSetpoint(SmartDashboard.getNumber("Intake Target Speed", 0.0), ControlType.kVelocity); //Set the setpoint for the PID controller
       }
     } else {

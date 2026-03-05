@@ -2,16 +2,51 @@ package frc.robot;
 
 import com.revrobotics.spark.FeedbackSensor;
 import com.revrobotics.spark.config.*;
-import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;;
+import com.revrobotics.spark.config.SparkBaseConfig.IdleMode;
+import static edu.wpi.first.units.Units.RPM;
+import static edu.wpi.first.units.Units.RotationsPerSecondPerSecond;
+import static edu.wpi.first.units.Units.Seconds;
+import static edu.wpi.first.units.Units.Amps;
+
+import edu.wpi.first.math.controller.SimpleMotorFeedforward;
+import yams.gearing.GearBox;
+import yams.gearing.MechanismGearing;
+import yams.motorcontrollers.SmartMotorControllerConfig;
+import yams.motorcontrollers.SmartMotorControllerConfig.ControlMode;
+import yams.motorcontrollers.SmartMotorControllerConfig.MotorMode;
+import yams.motorcontrollers.SmartMotorControllerConfig.TelemetryVerbosity;
+import frc.robot.subsystems.LauncherSubsystem;
 
 public class Configs {
-    public static final class LauncherSubsystem {
+    public static final class LauncherSubsystemConfig {
+        public static final SmartMotorControllerConfig launcherYamsConfig = new SmartMotorControllerConfig();
+        private static LauncherSubsystem m_launcherSubsystem = LauncherSubsystem.getInstance();
         public static final SparkFlexConfig launcherConfig = new SparkFlexConfig();
         public static final SparkMaxConfig indexerConfig = new SparkMaxConfig();
         public static final SparkMaxConfig elevatorConfig = new SparkMaxConfig();
         public static final SparkMaxConfig intakeConfig = new SparkMaxConfig();
 
         static {
+            launcherYamsConfig
+                // Feedback Constants (PID Constants)
+                .withControlMode(ControlMode.CLOSED_LOOP)
+                .withClosedLoopController(0.00016541, 0, 0) 
+                .withSimClosedLoopController(0.00016541, 0, 0)
+                .withIdleMode(MotorMode.COAST)
+               // Gearing from the motor rotor to final shaft.
+                // In this example GearBox.fromReductionStages(3,4) is the same as GearBox. fromStages("3:1","4:1") which corresponds to the gearbox attached to your motor.
+                // You could also use .withGearing(12) which does the same thing.
+                // Motor properties to prevent over currenting.
+                .withGearing(1)
+                // Telemetry name and verbosity level
+                .withTelemetry("LauncherMotor", TelemetryVerbosity.HIGH)
+                .withStatorCurrentLimit(Amps.of(40))   
+                .withMotorInverted(false)
+                .withFeedforward(new SimpleMotorFeedforward(0.27937, 0.089836, 0.014557))
+                .withSimFeedforward(new SimpleMotorFeedforward(0.27937, 0.089836, 0.014557))
+                .withSubsystem(m_launcherSubsystem)
+            ;
+
             launcherConfig
                 .idleMode(IdleMode.kCoast)
                 .inverted(false)
