@@ -7,10 +7,13 @@ import static edu.wpi.first.units.Units.RPM;
 import static edu.wpi.first.units.Units.RotationsPerSecondPerSecond;
 import static edu.wpi.first.units.Units.Seconds;
 import static edu.wpi.first.units.Units.Amps;
+import static edu.wpi.first.units.Units.Inches;
+import static edu.wpi.first.units.Units.Pounds;
 
 import edu.wpi.first.math.controller.SimpleMotorFeedforward;
 import yams.gearing.GearBox;
 import yams.gearing.MechanismGearing;
+import yams.mechanisms.config.FlyWheelConfig;
 import yams.motorcontrollers.SmartMotorControllerConfig;
 import yams.motorcontrollers.SmartMotorControllerConfig.ControlMode;
 import yams.motorcontrollers.SmartMotorControllerConfig.MotorMode;
@@ -20,7 +23,8 @@ import frc.robot.subsystems.LauncherSubsystem;
 public class Configs {
     public static final class LauncherSubsystemConfig {
         public static final SmartMotorControllerConfig launcherYamsConfig = new SmartMotorControllerConfig();
-        private static LauncherSubsystem m_launcherSubsystem = LauncherSubsystem.getInstance();
+        public static final FlyWheelConfig launcherFWConfig = new FlyWheelConfig();
+        
         public static final SparkFlexConfig launcherConfig = new SparkFlexConfig();
         public static final SparkMaxConfig indexerConfig = new SparkMaxConfig();
         public static final SparkMaxConfig elevatorConfig = new SparkMaxConfig();
@@ -44,7 +48,19 @@ public class Configs {
                 .withMotorInverted(false)
                 .withFeedforward(new SimpleMotorFeedforward(0.27937, 0.089836, 0.014557))
                 .withSimFeedforward(new SimpleMotorFeedforward(0.27937, 0.089836, 0.014557))
-                .withSubsystem(m_launcherSubsystem)
+                //.withSubsystem(LauncherSubsystem.getInstance())
+            ;
+
+            launcherFWConfig
+                // Diameter of the flywheel.
+                .withDiameter(Inches.of(4))
+                // Mass of the flywheel.
+                .withMass(Pounds.of(1))
+                // Maximum speed of the shooter.
+                //.withUpperSoftLimit(RPM.of(1000))
+                // Telemetry name and verbosity for the arm.
+                .withTelemetry("ShooterMech", TelemetryVerbosity.HIGH)
+                .withSoftLimit(RPM.of(-500), RPM.of(500))
             ;
 
             launcherConfig

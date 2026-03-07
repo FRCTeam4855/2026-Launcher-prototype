@@ -31,6 +31,7 @@ import edu.wpi.first.wpilibj2.command.InstantCommand;
 import edu.wpi.first.wpilibj2.command.RunCommand;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Configs;
+import frc.robot.Configs.LauncherSubsystemConfig;
 import frc.robot.Constants.LauncherConstants;
 import yams.gearing.GearBox;
 import yams.gearing.MechanismGearing;
@@ -49,7 +50,7 @@ import yams.motorcontrollers.local.SparkWrapper;
 public class LauncherSubsystem extends SubsystemBase {
 
   
-  private static LauncherSubsystem mInstance;
+  public static LauncherSubsystem mInstance;
   public static LauncherSubsystem getInstance() {
     if (mInstance == null) {
       mInstance = new LauncherSubsystem();
@@ -57,12 +58,13 @@ public class LauncherSubsystem extends SubsystemBase {
     return mInstance;
   }
 
-  public final SparkFlex launcherFlex = new SparkFlex(LauncherConstants.LauncherCanID, MotorType.kBrushless); //Spark for the Flywheel of the launcher
-
   // Vendor motor controller objects.
-  private final SparkMax indexerSpark  = new SparkMax(LauncherConstants.IndexerCanID, MotorType.kBrushless); //Spark for the indexer of the launcher
-  private final SparkMax elevatorSpark = new SparkMax(LauncherConstants.ElevatorCanID, MotorType.kBrushless); //Spark for the elevator of the launcher
-  private final SparkMax intakeSpark = new SparkMax(LauncherConstants.IntakeCanID, MotorType.kBrushless); //Spark for the intake of the robot
+  public final SparkFlex launcherFlex; //Spark for the Flywheel of the launcher
+  public SmartMotorController sparkSmartMotorController;
+  private FlyWheel shooter;
+  private final SparkMax indexerSpark;
+  private final SparkMax elevatorSpark;
+  private final SparkMax intakeSpark;
   
   /*private SmartMotorControllerConfig motorConfig = new SmartMotorControllerConfig(this)
     // Feedback Constants (PID Constants)
@@ -92,31 +94,16 @@ public class LauncherSubsystem extends SubsystemBase {
     ;*/
 
     
-  // Create our SmartMotorController from our Spark and config with the NEO.
-  private SmartMotorController sparkSmartMotorController = new SparkWrapper(launcherFlex, DCMotor.getNeoVortex(1), Configs.LauncherSubsystemConfig.launcherYamsConfig);
+  
 
-  private final FlyWheelConfig shooterConfig = new FlyWheelConfig(sparkSmartMotorController)
-    // Diameter of the flywheel.
-    .withDiameter(Inches.of(4))
-    // Mass of the flywheel.
-    .withMass(Pounds.of(1))
-    // Maximum speed of the shooter.
-    //.withUpperSoftLimit(RPM.of(1000))
-    // Telemetry name and verbosity for the arm.
-    .withTelemetry("ShooterMech", TelemetryVerbosity.HIGH)
-    .withSoftLimit(RPM.of(-500), RPM.of(500));
-
-  // Shooter Mechanism
-  private FlyWheel shooter = new FlyWheel(shooterConfig);
-
-  /*public final RelativeEncoder launcherEncoder; //Encoder for the Flywheel
+  //public final RelativeEncoder launcherEncoder; //Encoder for the Flywheel
   public final RelativeEncoder indexerEncoder; //Encoder for the indexer
   public final RelativeEncoder elevatorEncoder; //Encoder for the elevator
   public final RelativeEncoder intakeEncoder; //Encoder for the intake
-  public final SparkClosedLoopController launcherPIDController; //PID controller for the Flywheel
+  //public final SparkClosedLoopController launcherPIDController; //PID controller for the Flywheel
   public final SparkClosedLoopController indexerPIDController; //PID controller for the indexer
   public final SparkClosedLoopController elevatorPIDController; //PID controller for the elevator
-  public final SparkClosedLoopController intakePIDController; //PID controller for the intake */
+  public final SparkClosedLoopController intakePIDController; //PID controller for the intake
   public static boolean runMotors = false; //Flag to indicate if the motors are running
 
      /**
@@ -168,23 +155,65 @@ public class LauncherSubsystem extends SubsystemBase {
 
   /** Creates a new ExampleSubsystem. */
   public LauncherSubsystem() {
-    //launcherFlex = new SparkFlex(LauncherConstants.LauncherCanID, MotorType.kBrushless); //Create the Flywheel Spark object
-    //indexerSpark = new SparkMax(LauncherConstants.IndexerCanID, MotorType.kBrushless); //Create the indexer Spark object
-    //elevatorSpark = new SparkMax(LauncherConstants.ElevatorCanID, MotorType.kBrushless); //Create the elevator Spark object
-    //intakeSpark = new SparkMax(LauncherConstants.IntakeCanID, MotorType.kBrushless); //Create the intake Spark object
     //launcherEncoder = launcherFlex.getEncoder(); //Get the Flywheel encoder
-    //indexerEncoder = indexerSpark.getEncoder(); //Get the indexer encoder
-    //elevatorEncoder = elevatorSpark.getEncoder(); //Get the elevator encoder
-    //intakeEncoder = elevatorSpark.getEncoder(); //Get the intake encoder
     //launcherPIDController = launcherFlex.getClosedLoopController(); //Get the Flywheel PID controller
-    //indexerPIDController = indexerSpark.getClosedLoopController(); //Get the indexer PID controller
-    //elevatorPIDController = elevatorSpark.getClosedLoopController(); //Get the elevator PID controller
-    //intakePIDController = elevatorSpark.getClosedLoopController(); //Get the intake PID controller
 
     //launcherFlex.configure(Configs.LauncherSubsystem.launcherConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the Flywheel Spark
+    //launcherFlex.configure(Configs.LauncherSubsystem.launcherConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the Flywheel Spark
+    // Create our SmartMotorController from our Spark and config with the NEO.
+
+    launcherFlex = new SparkFlex(LauncherConstants.LauncherCanID, MotorType.kBrushless);
+
+    SmartMotorControllerConfig launcherYamsConfig = Configs.LauncherSubsystemConfig.launcherYamsConfig;
+    launcherYamsConfig.withSubsystem(this);
+    sparkSmartMotorController = new SparkWrapper(launcherFlex, DCMotor.getNeoVortex(1), launcherYamsConfig);
+
+    //FlyWheelConfig shooterFwConfig = Configs.LauncherSubsystemConfig.launcherFWConfig;
+    //shooterFwConfig.withSmartMotorController(sparkSmartMotorController);
+    //shooterFwConfig.applyConfig();
+    FlyWheelConfig shooterFwConfig = new FlyWheelConfig(sparkSmartMotorController)
+    // Diameter of the flywheel.
+        .withDiameter(Inches.of(4))
+        // Mass of the flywheel.
+        .withMass(Pounds.of(1))
+        // Maximum speed of the shooter.
+        //.withUpperSoftLimit(RPM.of(1000))
+        // Telemetry name and verbosity for the arm.
+        .withTelemetry("ShooterMech", TelemetryVerbosity.HIGH)
+        .withSoftLimit(RPM.of(-500), RPM.of(500))
+        ;
+
+
+     // .withSmartMotorController(sparkSmartMotorController)
+     // .with
+    /*// Diameter of the flywheel.
+    .withDiameter(Inches.of(4))
+    // Mass of the flywheel.
+    .withMass(Pounds.of(1))
+    // Maximum speed of the shooter.
+    //.withUpperSoftLimit(RPM.of(1000))
+    // Telemetry name and verbosity for the arm.
+    .withTelemetry("ShooterMech", TelemetryVerbosity.HIGH)
+    .withSoftLimit(RPM.of(-500), RPM.of(500));*/
+
+    // Shooter Mechanism
+    shooter = new FlyWheel(shooterFwConfig);
+
+    //Indexer
+    indexerSpark  = new SparkMax(LauncherConstants.IndexerCanID, MotorType.kBrushless); //Spark for the indexer of the launcher
     indexerSpark.configure(Configs.LauncherSubsystemConfig.indexerConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the indexer Spark
-    elevatorSpark.configure(Configs.LauncherSubsystemConfig.elevatorConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the elevator Spark
-    intakeSpark.configure(Configs.LauncherSubsystemConfig.intakeConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the intake Spark
+    indexerEncoder = indexerSpark.getEncoder(); //Get the indexer encoder
+    indexerPIDController = indexerSpark.getClosedLoopController(); //Get the indexer PID controller
+
+    //Elevator
+    elevatorSpark = new SparkMax(LauncherConstants.ElevatorCanID, MotorType.kBrushless); //Create the elevator Spark object
+    elevatorEncoder = elevatorSpark.getEncoder(); //Get the elevator encoder
+    elevatorPIDController = elevatorSpark.getClosedLoopController(); //Get the elevator PID controller
+
+    intakeSpark = new SparkMax(LauncherConstants.IntakeCanID, MotorType.kBrushless); //Spark for the intake of the robot
+    intakeSpark.configure(Configs.LauncherSubsystemConfig.intakeConfig, ResetMode.kResetSafeParameters,PersistMode.kPersistParameters); //Configure the intake Spark    
+    intakeEncoder = intakeSpark.getEncoder(); //Get the intake encoder
+    intakePIDController = intakeSpark.getClosedLoopController(); //Get the intake PID controller
     
     //Initialize all of the SmartDashboard values to be used for I/O
     SmartDashboard.putNumber("LauncherPowerLevel", SmartDashboard.getNumber("LauncherPowerLevel", 0.0));
